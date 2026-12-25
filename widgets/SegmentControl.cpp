@@ -1,0 +1,125 @@
+#include "SegmentControl.h"
+#include "WidgetColors.h"
+
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+
+SegmentControl::SegmentControl(QWidget *parent) : QWidget(parent)
+{
+    m_selectedBackgroundColor = WidgetColors::color(WidgetColors::Role::Accent);
+    m_selectedTextColor       = WidgetColors::color(WidgetColors::Role::Surface);
+    m_textColor               = WidgetColors::color(WidgetColors::Role::Text);
+    setMinimumHeight(32);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setCursor(Qt::PointingHandCursor);
+}
+
+void SegmentControl::setItems(const QStringList &items)
+{
+    m_items     = items;
+    m_checkedId = m_items.isEmpty() ? -1 : qBound(0, m_checkedId, m_items.size() - 1);
+    updateGeometry();
+    update();
+}
+
+void SegmentControl::setSelectedBackgroundColor(const QColor &color)
+{
+    if (color.isValid())
+    {
+        m_selectedBackgroundColor = color;
+        update();
+    }
+}
+
+void SegmentControl::setSelectedTextColor(const QColor &color)
+{
+    if (color.isValid())
+    {
+        m_selectedTextColor = color;
+        update();
+    }
+}
+
+void SegmentControl::setTextColor(const QColor &color)
+{
+    if (color.isValid())
+    {
+        m_textColor = color;
+        update();
+    }
+}
+
+int SegmentControl::checkedId() const
+{
+    return m_checkedId;
+}
+
+void SegmentControl::setCheckedId(int id)
+{
+    if (id < 0 || id >= m_items.size() || id == m_checkedId)
+        return;
+    m_checkedId = id;
+    update();
+}
+
+void SegmentControl::paintEvent(QPaintEvent *)
+{
+    if (m_items.isEmpty())
+        return;
+
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    const QRectF outer = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const qreal  width = outer.width() / m_items.size();
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    painter.drawRoundedRect(outer, 6, 6);
+
+    QPainterPath clipPath;
+    clipPath.addRoundedRect(outer, 6, 6);
+    painter.save();
+    painter.setClipPath(clipPath);
+    painter.setBrush(m_selectedBackgroundColor);
+    painter.drawRect(QRectF(outer.left() + width * m_checkedId, outer.top(), width, outer.height()));
+    painter.restore();
+
+    painter.setPen(QPen(WidgetColors::color(WidgetColors::Role::Border), 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(outer, 6, 6);
+    for (int i = 1; i < m_items.size(); ++i)
+        painter.drawLine(QPointF(outer.left() + width * i, outer.top()),
+                         QPointF(outer.left() + width * i, outer.bottom()));
+
+    painter.setFont(font());
+    for (int i = 0; i < m_items.size(); ++i)
+    {
+        painter.setPen(i == m_checkedId ? m_selectedTextColor : m_textColor);
+        painter.drawText(QRectF(outer.left() + width * i, outer.top(), width, outer.height()), Qt::AlignCenter,
+                         m_items.at(i));
+    }
+}
+
+void SegmentControl::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton || width() <= 0 || m_items.isEmpty())
+    {
+        QWidget::mousePressEvent(event);
+        return;
+    }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const qreal x = event->position().x();
+#else
+    const qreal x = event->localPos().x();
+#endif
+    const int id = qBound(0, static_cast<int>(x * m_items.size() / width()), m_items.size() - 1);
+    if (id != m_checkedId)
+    {
+        m_checkedId = id;
+        update();
+        emit idClicked(id);
+    }
+}

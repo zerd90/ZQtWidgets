@@ -16,6 +16,7 @@ aux_source_directory(widgets WIDGET_SOURCES)
 # vtable are never linked.
 set(WIDGET_HEADERS
     include/AppButton.h
+    include/SegmentControl.h
     include/AppCheckBox.h
     include/StepButtonSlider.h
     include/ToggleSwitch.h

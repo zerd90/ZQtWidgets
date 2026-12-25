@@ -15,6 +15,7 @@ aux_source_directory(widgets WIDGET_SOURCES)
 # files when they are listed as sources. Otherwise staticMetaObject and the
 # vtable are never linked.
 set(WIDGET_HEADERS
+    include/AppButton.h
     include/AppCheckBox.h
     include/StepButtonSlider.h
     include/ToggleSwitch.h

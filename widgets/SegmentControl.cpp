@@ -18,9 +18,60 @@ SegmentControl::SegmentControl(QWidget *parent) : QWidget(parent)
 void SegmentControl::setItems(const QStringList &items)
 {
     m_items     = items;
+    m_itemData  = QList<QVariant>(m_items.size(), QVariant());
     m_checkedId = m_items.isEmpty() ? -1 : qBound(0, m_checkedId, m_items.size() - 1);
     updateGeometry();
     update();
+}
+
+void SegmentControl::clear()
+{
+    m_items.clear();
+    m_itemData.clear();
+    m_checkedId = -1;
+    updateGeometry();
+    update();
+}
+
+void SegmentControl::addItem(const QString &text, const QVariant &data)
+{
+    m_items.append(text);
+    m_itemData.append(data);
+    if (m_checkedId < 0)
+        m_checkedId = 0;
+    updateGeometry();
+    update();
+}
+
+int SegmentControl::count() const
+{
+    return m_items.size();
+}
+int SegmentControl::currentIndex() const
+{
+    return m_checkedId;
+}
+
+void SegmentControl::setCurrentIndex(int index)
+{
+    const int previous = m_checkedId;
+    setCheckedId(index);
+    if (previous != m_checkedId)
+        emit currentIndexChanged(m_checkedId);
+}
+
+int SegmentControl::findData(const QVariant &data) const
+{
+    return m_itemData.indexOf(data);
+}
+QVariant SegmentControl::currentData() const
+{
+    return itemData(m_checkedId);
+}
+
+QVariant SegmentControl::itemData(int index) const
+{
+    return index >= 0 && index < m_itemData.size() ? m_itemData.at(index) : QVariant();
 }
 
 void SegmentControl::setSelectedBackgroundColor(const QColor &color)
@@ -53,6 +104,23 @@ void SegmentControl::setTextColor(const QColor &color)
 int SegmentControl::checkedId() const
 {
     return m_checkedId;
+}
+
+QSize SegmentControl::sizeHint() const
+{
+    if (m_items.isEmpty())
+        return QSize(0, 32);
+
+    QFontMetrics metrics(font());
+    int          itemWidth = 0;
+    for (const QString &item : m_items)
+        itemWidth = qMax(itemWidth, metrics.horizontalAdvance(item) + 28);
+    return QSize(itemWidth * m_items.size(), 32);
+}
+
+QSize SegmentControl::minimumSizeHint() const
+{
+    return sizeHint();
 }
 
 void SegmentControl::setCheckedId(int id)
@@ -121,5 +189,6 @@ void SegmentControl::mousePressEvent(QMouseEvent *event)
         m_checkedId = id;
         update();
         emit idClicked(id);
+        emit currentIndexChanged(id);
     }
 }

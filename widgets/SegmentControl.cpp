@@ -7,9 +7,6 @@
 
 SegmentControl::SegmentControl(QWidget *parent) : QWidget(parent)
 {
-    m_selectedBackgroundColor = WidgetColors::color(WidgetColors::Role::Accent);
-    m_selectedTextColor       = WidgetColors::color(WidgetColors::Role::Surface);
-    m_textColor               = WidgetColors::color(WidgetColors::Role::Text);
     setMinimumHeight(32);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setCursor(Qt::PointingHandCursor);
@@ -143,14 +140,15 @@ void SegmentControl::paintEvent(QPaintEvent *)
     const qreal  width = outer.width() / m_items.size();
 
     painter.setPen(Qt::NoPen);
-    painter.setBrush(Qt::white);
+    painter.setBrush(WidgetColors::color(WidgetColors::Role::Surface));
     painter.drawRoundedRect(outer, 6, 6);
 
     QPainterPath clipPath;
     clipPath.addRoundedRect(outer, 6, 6);
     painter.save();
     painter.setClipPath(clipPath);
-    painter.setBrush(m_selectedBackgroundColor);
+    painter.setBrush(m_selectedBackgroundColor.isValid() ? m_selectedBackgroundColor
+                                                         : WidgetColors::color(WidgetColors::Role::Accent));
     painter.drawRect(QRectF(outer.left() + width * m_checkedId, outer.top(), width, outer.height()));
     painter.restore();
 
@@ -161,10 +159,13 @@ void SegmentControl::paintEvent(QPaintEvent *)
         painter.drawLine(QPointF(outer.left() + width * i, outer.top()),
                          QPointF(outer.left() + width * i, outer.bottom()));
 
+    const QColor selected =
+        m_selectedTextColor.isValid() ? m_selectedTextColor : WidgetColors::color(WidgetColors::Role::Surface);
+    const QColor text = m_textColor.isValid() ? m_textColor : WidgetColors::color(WidgetColors::Role::Text);
     painter.setFont(font());
     for (int i = 0; i < m_items.size(); ++i)
     {
-        painter.setPen(i == m_checkedId ? m_selectedTextColor : m_textColor);
+        painter.setPen(i == m_checkedId ? selected : text);
         painter.drawText(QRectF(outer.left() + width * i, outer.top(), width, outer.height()), Qt::AlignCenter,
                          m_items.at(i));
     }

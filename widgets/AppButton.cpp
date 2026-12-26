@@ -1,5 +1,6 @@
 #include "AppButton.h"
 #include "WidgetColors.h"
+#include "WidgetStyle.h"
 
 #include <QColor>
 
@@ -7,12 +8,12 @@ AppButton::AppButton(QWidget *parent) : QPushButton(parent)
 {
     m_customStyle = true;
     applyCustomStyle();
+    connect(WidgetPaletteNotifier::instance(), &WidgetPaletteNotifier::changed, this, &AppButton::applyCustomStyle);
 }
 
-AppButton::AppButton(const QString &text, QWidget *parent) : QPushButton(text, parent)
+AppButton::AppButton(const QString &text, QWidget *parent) : AppButton(parent)
 {
-    m_customStyle = true;
-    applyCustomStyle();
+    setText(text);
 }
 
 void AppButton::setNormalColors(const QColor &background, const QColor &border, const QColor &text)

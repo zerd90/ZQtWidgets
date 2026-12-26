@@ -39,7 +39,7 @@ namespace
              + QString::fromLatin1(kStyleEnd) + QLatin1Char('\n');
     }
 
-    void installWidgetStyle(bool notify)
+    void installWidgetStyle(bool notify, const QString *applicationStyle = nullptr)
     {
         QApplication *app = qApp;
         if (!app)
@@ -49,7 +49,7 @@ namespace
         if (block.isEmpty())
             return;
 
-        QString   current = app->styleSheet();
+        QString   current = applicationStyle ? *applicationStyle : app->styleSheet();
         const int begin   = current.indexOf(QLatin1String(kStyleBegin));
         const int end     = current.indexOf(QLatin1String(kStyleEnd));
         if (begin >= 0 && end > begin)
@@ -112,4 +112,9 @@ void ensureQtCustomWidgetsStyle()
 void refreshQtCustomWidgetsStyle()
 {
     installWidgetStyle(true);
+}
+
+void refreshQtCustomWidgetsStyle(const QString &applicationStyle)
+{
+    installWidgetStyle(true, &applicationStyle);
 }

@@ -21,6 +21,7 @@ void ensureQtCustomWidgetsStyle();
 
 // Rebuilds the widget stylesheet block after WidgetColors changes.
 void refreshQtCustomWidgetsStyle();
+void refreshQtCustomWidgetsStyle(const QString &applicationStyle);
 
 // Replaces @color tokens in a widget stylesheet with WidgetColors values.
 QString applyWidgetColorTokens(QString styleSheet);

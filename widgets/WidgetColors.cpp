@@ -27,6 +27,14 @@ namespace WidgetColors
         return QColor();
     }
 
+    void applyTheme(const QMap<Role, QColor> &colors, const QString &applicationStyle)
+    {
+        for (auto it = colors.cbegin(); it != colors.cend(); ++it)
+            if (g_colors.contains(it.key()) && it.value().isValid())
+                g_colors[it.key()] = it.value();
+        refreshQtCustomWidgetsStyle(applicationStyle);
+    }
+
     void setColor(Role role, const QColor &value)
     {
         if (!g_colors.contains(role))

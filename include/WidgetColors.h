@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QString>
+#include <QMap>
 
 // Shared widget palette. widgets.qss refers to these as @tokens.
 namespace WidgetColors
@@ -21,6 +22,9 @@ namespace WidgetColors
 
     QColor color(Role role);
     void   setColor(Role role, const QColor &color);
+
+    // Install the application and widget styles together, notifying consumers once.
+    void applyTheme(const QMap<Role, QColor> &colors, const QString &applicationStyle);
 
     inline QString hex(const QColor &color)
     {

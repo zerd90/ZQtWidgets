@@ -89,7 +89,7 @@ public:
 
     // Always use Tool overlay popup (avoids native player surface dismissing Qt::Popup).
     bool                    m_overlayPopupEnabled     = true;
-    bool                    m_overlayPopupPreferBelow = false;
+    bool                    m_overlayPopupPreferBelow = true;
     bool                    m_appFilterInstalled      = false;
     int                     m_overlayFontPx           = 14;
     int                     m_overlayRowHeight        = 32;
@@ -183,9 +183,7 @@ void UniformComboBoxPrivate::placeOverlayPopup(int popupWidth, int popupHeight)
     if (!m_overlayPopup)
         return;
 
-    // Anchor to the combo itself (works for toolbar overlay fish combos and
-    // normal window combos like stream/speed). Default prefers above; callers can
-    // request below-first (e.g. top-of-dialog stream pickers).
+    // Prefer below unless a bottom toolbar requests above. Fall back to the side that fits.
     const QPoint comboTopLeft = overlayComboGlobalPos();
     const int    comboBottom  = comboTopLeft.y() + q->height();
     int          popupX       = comboTopLeft.x();
@@ -465,6 +463,8 @@ void UniformComboBoxPrivate::runOverlayAnimation(bool expand)
 
 void UniformComboBoxPrivate::finishOverlayHide()
 {
+    if (m_overlayAnimation)
+        m_overlayAnimation->stop();
     m_overlayReveal       = 0;
     m_overlayOpenNotified = false;
     if (m_appFilterInstalled && qApp)
@@ -751,12 +751,30 @@ bool UniformComboBox::eventFilter(QObject *watched, QEvent *event)
     if (!event)
         return QComboBox::eventFilter(watched, event);
 
-    // Tool popup does not auto-dismiss like Qt::Popup. Title-bar clicks are
-    // non-client events, so they never arrive as MouseButtonPress.
-    const bool outsidePress = event->type() == QEvent::MouseButtonPress
-                           || event->type() == QEvent::NonClientAreaMouseButtonPress
-                           || event->type() == QEvent::NonClientAreaMouseButtonDblClick;
-    if (d->m_overlayPopupEnabled && isOverlayPopupVisible() && outsidePress)
+    // A native title-bar drag can delay move events. Dismiss before the drag
+    // and also handle moves initiated by custom title bars or window managers.
+    const bool framePress = event->type() == QEvent::NonClientAreaMouseButtonPress
+                         || event->type() == QEvent::NonClientAreaMouseButtonDblClick;
+    if ((framePress || event->type() == QEvent::Move) && isOverlayPopupVisible())
+    {
+        // Video toolbars are native child windows. Moving their host does not
+        // change their local position, so only the host may receive a move.
+        const auto *widget = qobject_cast<QWidget *>(watched);
+        const auto *target = widget ? widget->windowHandle() : qobject_cast<QWindow *>(watched);
+        if (target && (framePress || (widget && widget->isWindow())))
+        {
+            for (auto *owner = window()->windowHandle(); owner; owner = owner->parent())
+            {
+                if (owner == target)
+                {
+                    d->finishOverlayHide();
+                    return false;
+                }
+            }
+        }
+    }
+    if ((framePress || event->type() == QEvent::MouseButtonPress) && d->m_overlayPopupEnabled
+        && isOverlayPopupVisible())
     {
         const auto *mouse = static_cast<QMouseEvent *>(event);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
